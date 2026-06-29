@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BPI Express Teller — Virtual ATM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="branch">
+  <div class="branch__glow"></div>
+
+  <!-- ============ LEFT: WALLET PANEL ============ -->
+  <aside class="wallet" id="wallet">
+    <div class="wallet__header">
+      <span class="wallet__title">Your Wallet</span>
+      <span class="wallet__sub">things you're carrying right now</span>
+    </div>
+
+    <div class="wallet__pocket" id="walletCardSlot" aria-label="Card pocket">
+      <div class="wallet__pocket-label">Card</div>
+      <div class="wallet__card-placeholder" id="walletCardPlaceholder">No card in wallet</div>
+      <!-- physical card lives here when not in machine -->
+    </div>
+
+    <div class="wallet__cash" id="walletCash">
+      <div class="wallet__pocket-label">Cash on hand</div>
+      <div class="wallet__cash-amount" id="walletCashAmount">₱0.00</div>
+      <div class="wallet__bills" id="walletBills"><!-- bill stack injected --></div>
+    </div>
+
+    <button class="wallet__newcard-btn" id="btnStartNewAccount">+ Apply for a new BPI card</button>
+  </aside>
+
+  <!-- ============ CENTER: ATM KIOSK ============ -->
+  <main class="kiosk" id="kiosk">
+    <div class="kiosk__crown">
+      <span class="kiosk__brand">BPI</span>
+      <span class="kiosk__brand-sub">EXPRESS TELLER</span>
+      <span class="kiosk__machine-id">ATM ID: QC-0452 · Dasmariñas Branch</span>
+    </div>
+
+    <div class="kiosk__camera" title="Security camera"></div>
+    <div class="kiosk__led kiosk__led--idle" id="kioskLed" title="Status"></div>
+
+    <!-- SCREEN -->
+    <div class="kiosk__screen-frame">
+      <div class="kiosk__screen" id="screen">
+
+        <!-- idle -->
+        <section class="scr active" data-screen="idle">
+          <div class="scr__center">
+            <h1 class="scr__welcome">Maligayang Pagdating</h1>
+            <p class="scr__welcome-sub">Welcome to BPI Express Teller</p>
+            <p class="scr__clock" id="clock">--:--:--</p>
+            <button class="btn btn--primary" id="btnInsertCard">Insert Card</button>
+            <button class="btn btn--ghost" id="btnNewAccountIdle">New Customer? Open an Account</button>
+          </div>
+        </section>
+
+        <!-- card inserting animation -->
+        <section class="scr" data-screen="cardinserting">
+          <div class="scr__center">
+            <p class="scr__msg">Reading card<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+            <p class="scr__msg-sub">Please do not remove your card.</p>
+          </div>
+        </section>
+
+        <!-- choose card (if multiple in wallet, else auto) -->
+        <section class="scr" data-screen="choosecard">
+          <div class="scr__center">
+            <p class="scr__heading">Select your card</p>
+            <div class="scr__list" id="cardChoiceList"></div>
+            <button class="btn btn--ghost" data-action="cancel">Cancel</button>
+          </div>
+        </section>
+
+        <!-- PIN entry -->
+        <section class="scr" data-screen="pin">
+          <div class="scr__center">
+            <p class="scr__heading">Enter your 4-digit PIN</p>
+            <p class="scr__cardname" id="pinCardName"></p>
+            <div class="pin-dots" id="pinDots">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <p class="scr__error" id="pinError"></p>
+          </div>
+        </section>
+
+        <!-- main menu -->
+        <section class="scr" data-screen="menu">
+          <div class="scr__menu-head">
+            <p class="scr__menu-greeting" id="menuGreeting">Hello!</p>
+            <p class="scr__menu-card" id="menuCardNum"></p>
+          </div>
+          <div class="menu-grid">
+            <button class="menu-tile" data-go="balance"><span class="menu-tile__icon">◈</span>Balance Inquiry</button>
+            <button class="menu-tile" data-go="withdraw"><span class="menu-tile__icon">↓</span>Withdraw Cash</button>
+            <button class="menu-tile" data-go="deposit"><span class="menu-tile__icon">↑</span>Deposit Cash</button>
+            <button class="menu-tile" data-go="transfer"><span class="menu-tile__icon">⇄</span>Fund Transfer</button>
+            <button class="menu-tile" data-go="statement"><span class="menu-tile__icon">≡</span>Mini Statement</button>
+            <button class="menu-tile" data-go="changepin"><span class="menu-tile__icon">✦</span>Change PIN</button>
+          </div>
+          <button class="btn btn--eject" id="btnEject">Eject Card &amp; End Session</button>
+        </section>
+
+        <!-- balance -->
+        <section class="scr" data-screen="balance">
+          <div class="scr__center">
+            <p class="scr__heading">Available Balance</p>
+            <p class="scr__bigmoney" id="balanceAmount">₱0.00</p>
+            <p class="scr__msg-sub">Savings Account · BPI Express Teller</p>
+            <div class="scr__row">
+              <button class="btn btn--primary" data-action="print-receipt" data-type="Balance Inquiry">Print Receipt</button>
+              <button class="btn btn--ghost" data-action="back-to-menu">Back to Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- withdraw: amount -->
+        <section class="scr" data-screen="withdraw">
+          <div class="scr__center">
+            <p class="scr__heading">Withdraw Cash</p>
+            <p class="scr__msg-sub">Fast cash or enter your own amount</p>
+            <div class="quick-amounts">
+              <button class="qa" data-amt="500">₱500</button>
+              <button class="qa" data-amt="1000">₱1,000</button>
+              <button class="qa" data-amt="2000">₱2,000</button>
+              <button class="qa" data-amt="5000">₱5,000</button>
+              <button class="qa" data-amt="10000">₱10,000</button>
+              <button class="qa" data-amt="other">Other Amount</button>
+            </div>
+            <div class="custom-amount" id="withdrawCustomBox" hidden>
+              <input type="number" id="withdrawCustomInput" placeholder="Enter amount (multiples of 100)" step="100" min="100">
+              <button class="btn btn--primary" id="withdrawCustomGo">Continue</button>
+            </div>
+            <p class="scr__error" id="withdrawError"></p>
+            <button class="btn btn--ghost" data-action="back-to-menu">Cancel</button>
+          </div>
+        </section>
+
+        <!-- withdraw: dispensing -->
+        <section class="scr" data-screen="dispensing">
+          <div class="scr__center">
+            <p class="scr__heading">Dispensing cash</p>
+            <p class="scr__msg-sub">Please take your cash from the tray below.</p>
+            <div class="bill-counter" id="billCounter">₱0</div>
+          </div>
+        </section>
+
+        <!-- withdraw/deposit/transfer: done -->
+        <section class="scr" data-screen="txndone">
+          <div class="scr__center">
+            <p class="scr__heading" id="txnDoneHeading">Transaction Complete</p>
+            <p class="scr__msg-sub" id="txnDoneSub"></p>
+            <div class="scr__row">
+              <button class="btn btn--primary" data-action="print-receipt-last">Print Receipt</button>
+              <button class="btn btn--ghost" data-action="back-to-menu">No, thanks</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- deposit: amount + insert -->
+        <section class="scr" data-screen="deposit">
+          <div class="scr__center">
+            <p class="scr__heading">Deposit Cash</p>
+            <p class="scr__msg-sub">Enter the amount, then feed it into the cash slot below.</p>
+            <input type="number" id="depositInput" placeholder="Amount to deposit" step="100" min="100">
+            <button class="btn btn--primary" id="depositGo">Insert Cash</button>
+            <p class="scr__error" id="depositError"></p>
+            <button class="btn btn--ghost" data-action="back-to-menu">Cancel</button>
+          </div>
+        </section>
+
+        <!-- deposit: counting -->
+        <section class="scr" data-screen="counting">
+          <div class="scr__center">
+            <p class="scr__heading">Counting your cash<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+            <div class="bill-counter" id="depositCounter">₱0</div>
+          </div>
+        </section>
+
+        <!-- transfer -->
+        <section class="scr" data-screen="transfer">
+          <div class="scr__center">
+            <p class="scr__heading">Fund Transfer</p>
+            <input type="text" id="transferAccount" placeholder="Receiving BPI account / card number" maxlength="16">
+            <input type="number" id="transferAmount" placeholder="Amount to send" step="100" min="100">
+            <button class="btn btn--primary" id="transferGo">Send Funds</button>
+            <p class="scr__error" id="transferError"></p>
+            <button class="btn btn--ghost" data-action="back-to-menu">Cancel</button>
+          </div>
+        </section>
+
+        <!-- mini statement -->
+        <section class="scr" data-screen="statement">
+          <div class="scr__center scr__center--wide">
+            <p class="scr__heading">Mini Statement — Last 8 Transactions</p>
+            <div class="statement-list" id="statementList"></div>
+            <button class="btn btn--ghost" data-action="back-to-menu">Back to Menu</button>
+          </div>
+        </section>
+
+        <!-- change pin -->
+        <section class="scr" data-screen="changepin">
+          <div class="scr__center">
+            <p class="scr__heading">Change PIN</p>
+            <input type="password" id="newPin1" placeholder="New 4-digit PIN" maxlength="4" inputmode="numeric">
+            <input type="password" id="newPin2" placeholder="Confirm new PIN" maxlength="4" inputmode="numeric">
+            <button class="btn btn--primary" id="changePinGo">Save New PIN</button>
+            <p class="scr__error" id="changePinError"></p>
+            <button class="btn btn--ghost" data-action="back-to-menu">Cancel</button>
+          </div>
+        </section>
+
+        <!-- create account -->
+        <section class="scr" data-screen="newaccount">
+          <div class="scr__center scr__center--wide">
+            <p class="scr__heading">Open a New BPI Account</p>
+            <input type="text" id="newName" placeholder="Full name">
+            <input type="number" id="newDeposit" placeholder="Initial deposit (minimum ₱500)" min="500" step="100">
+            <input type="password" id="newPinCreate" placeholder="Set a 4-digit PIN" maxlength="4" inputmode="numeric">
+            <input type="password" id="newPinConfirm" placeholder="Confirm PIN" maxlength="4" inputmode="numeric">
+            <button class="btn btn--primary" id="createAccountGo">Open Account</button>
+            <p class="scr__error" id="newAccountError"></p>
+            <button class="btn btn--ghost" data-action="go-idle">Cancel</button>
+          </div>
+        </section>
+
+        <!-- account created -->
+        <section class="scr" data-screen="accountcreated">
+          <div class="scr__center">
+            <p class="scr__heading">Account Opened!</p>
+            <p class="scr__msg-sub">Your new card has been issued and placed in your wallet.</p>
+            <p class="scr__cardname" id="createdCardNumber"></p>
+            <button class="btn btn--primary" data-action="go-idle">Done</button>
+          </div>
+        </section>
+
+      </div><!-- /screen -->
+
+      <!-- card slot -->
+      <div class="kiosk__cardslot" id="cardSlotVisual">
+        <div class="kiosk__slot-glow" id="slotGlow"></div>
+        <div class="kiosk__slot-mouth"></div>
+        <div class="kiosk__card" id="kioskCard"></div>
+      </div>
+    </div><!-- /screen-frame -->
+
+    <!-- physical keypad -->
+    <div class="kiosk__keypad" id="keypad">
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key key--clear" data-key="clear">CLR</button>
+      <button class="key" data-key="0">0</button>
+      <button class="key key--enter" data-key="enter">ENTER</button>
+    </div>
+
+    <!-- cash dispenser tray -->
+    <div class="kiosk__tray" id="cashTray">
+      <div class="kiosk__tray-mouth"></div>
+      <div class="kiosk__tray-bills" id="trayBills"></div>
+      <span class="kiosk__tray-label">Cash &amp; Deposit</span>
+    </div>
+
+    <!-- receipt slot -->
+    <div class="kiosk__receiptslot" id="receiptSlot">
+      <div class="receipt" id="receiptPaper"></div>
+    </div>
+  </main>
+
+  <!-- ============ RIGHT: STATUS / LOG PANEL ============ -->
+  <aside class="status-panel">
+    <div class="status-panel__header">
+      <span class="status-panel__title">Session Log</span>
+      <span class="status-panel__sub">synced to Google Sheets</span>
+    </div>
+    <div class="status-panel__sync" id="syncIndicator">
+      <span class="dot dot--off"></span> Apps Script not connected yet
+    </div>
+    <div class="status-panel__log" id="sessionLog">
+      <p class="log-empty">No activity yet. Insert a card or open a new account to begin.</p>
+    </div>
+  </aside>
+
+</div>
+
+<script src="js/script.js"></script>
+</body>
+</html>

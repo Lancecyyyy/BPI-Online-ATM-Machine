@@ -1,0 +1,593 @@
+/* ===========================================================
+   BPI EXPRESS TELLER — VIRTUAL ATM
+   Design tokens
+   =========================================================== */
+:root{
+  --bpi-maroon: #7c1322;
+  --bpi-red: #a6192e;
+  --bpi-red-bright: #d81e2c;
+  --bpi-gold: #c9a24b;
+  --bpi-gold-soft: #e7cd8a;
+  --graphite: #232327;
+  --graphite-dark: #151517;
+  --graphite-light: #34343a;
+  --bezel: #0c0c0e;
+  --screen-bg: #fdfaf3;
+  --paper: #fbf6e9;
+  --ink: #20201d;
+  --ink-soft: #6b665c;
+  --leather: #3a2a23;
+  --leather-light: #4d3a30;
+  --font-display: 'Archivo Black', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+*{ box-sizing: border-box; }
+html,body{ margin:0; padding:0; }
+
+body{
+  font-family: var(--font-body);
+  background:
+    radial-gradient(ellipse at 50% -10%, #3a3a42 0%, #1c1c20 55%, #0e0e10 100%);
+  min-height: 100vh;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+button{ font-family: inherit; cursor: pointer; }
+input{ font-family: var(--font-mono); }
+:focus-visible{ outline: 3px solid var(--bpi-gold); outline-offset: 2px; }
+
+/* ===========================================================
+   BRANCH LAYOUT — three columns: wallet | kiosk | log
+   =========================================================== */
+.branch{
+  position: relative;
+  display: grid;
+  grid-template-columns: 260px minmax(360px, 520px) 280px;
+  gap: 28px;
+  align-items: start;
+  justify-content: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 36px 20px 60px;
+}
+.branch__glow{
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 20%, rgba(216,30,44,0.10), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+@media (max-width: 980px){
+  .branch{ grid-template-columns: 1fr; max-width: 520px; }
+  .wallet, .status-panel{ order: 2; }
+  .kiosk{ order: 1; }
+}
+
+/* ===========================================================
+   WALLET (LEFT)
+   =========================================================== */
+.wallet{
+  background: linear-gradient(165deg, var(--leather-light), var(--leather));
+  border-radius: 20px;
+  padding: 22px 18px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.06);
+  position: sticky;
+  top: 30px;
+}
+.wallet::before{
+  content:"";
+  position:absolute; inset: 8px;
+  border: 1px dashed rgba(231,205,138,0.25);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.wallet__header{ margin-bottom: 18px; }
+.wallet__title{
+  display:block; font-family: var(--font-display); color: var(--bpi-gold-soft);
+  font-size: 1.05rem; letter-spacing: 0.04em;
+}
+.wallet__sub{ display:block; color: rgba(255,255,255,0.55); font-size: 0.74rem; margin-top:2px; }
+
+.wallet__pocket{
+  background: rgba(0,0,0,0.25);
+  border-radius: 12px;
+  min-height: 110px;
+  padding: 12px;
+  margin-bottom: 16px;
+  position: relative;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.wallet__pocket-label{
+  position:absolute; top:8px; left:12px;
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: rgba(231,205,138,0.7);
+}
+.wallet__card-placeholder{ color: rgba(255,255,255,0.35); font-size: 0.78rem; text-align:center; padding-top: 10px;}
+
+.atm-card{
+  width: 168px; height: 102px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--bpi-maroon), var(--bpi-red) 60%, var(--bpi-red-bright));
+  box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+  position: relative;
+  color: #fff;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  display:flex; flex-direction:column; justify-content:space-between;
+}
+.atm-card__brand{ font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.03em; }
+.atm-card__chip{
+  width: 26px; height: 19px; border-radius: 4px;
+  background: linear-gradient(135deg, var(--bpi-gold-soft), var(--bpi-gold));
+}
+.atm-card__number{ font-size: 0.72rem; letter-spacing: 0.07em; }
+.atm-card__name{ font-size: 0.62rem; text-transform: uppercase; opacity:0.85; }
+
+.wallet__cash{
+  background: rgba(0,0,0,0.25);
+  border-radius: 12px;
+  padding: 14px 12px;
+  position: relative;
+  border: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 18px;
+}
+.wallet__cash-amount{ font-family: var(--font-mono); color: #fff; font-size: 1.3rem; margin-top: 14px; }
+.wallet__bills{ display:flex; gap:4px; margin-top:10px; min-height: 26px; flex-wrap: wrap; }
+.bill-chip{
+  width: 34px; height: 20px; border-radius: 3px;
+  background: linear-gradient(135deg,#3f7a4d,#2c5c39);
+  border: 1px solid rgba(255,255,255,0.3);
+  font-size: 0.5rem; color:#eaf3ea; display:flex; align-items:center; justify-content:center;
+  font-family: var(--font-mono);
+}
+.bill-chip[data-denom="1000"]{ background: linear-gradient(135deg,#5b3a8f,#41276e); }
+.bill-chip[data-denom="500"]{ background: linear-gradient(135deg,#a9762f,#7d551f); }
+.bill-chip[data-denom="200"]{ background: linear-gradient(135deg,#3f7a4d,#2c5c39); }
+.bill-chip[data-denom="100"]{ background: linear-gradient(135deg,#5e7ea6,#3e5b80); }
+.bill-chip[data-denom="50"]{ background: linear-gradient(135deg,#b3492f,#82331f); }
+.bill-chip[data-denom="20"]{ background: linear-gradient(135deg,#9a8f3f,#6e6529); }
+
+.wallet__newcard-btn{
+  width:100%; padding: 11px 10px; border-radius: 10px; border: 1px solid rgba(231,205,138,0.4);
+  background: transparent; color: var(--bpi-gold-soft); font-size: 0.78rem; font-weight: 600;
+  transition: background 0.2s, color 0.2s;
+}
+.wallet__newcard-btn:hover{ background: var(--bpi-gold-soft); color: var(--leather); }
+
+/* ===========================================================
+   KIOSK (CENTER)
+   =========================================================== */
+.kiosk{
+  background: linear-gradient(165deg, var(--graphite-light), var(--graphite) 55%, var(--graphite-dark));
+  border-radius: 26px;
+  padding: 22px 26px 30px;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.04);
+  position: relative;
+}
+.kiosk__crown{
+  background: var(--bpi-red);
+  background: linear-gradient(90deg, var(--bpi-maroon), var(--bpi-red-bright));
+  border-radius: 14px 14px 0 0;
+  margin: -22px -26px 16px;
+  padding: 14px 26px 30px;
+  display:flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.kiosk__brand{ font-family: var(--font-display); color:#fff; font-size: 1.6rem; letter-spacing: 0.02em; }
+.kiosk__brand-sub{ font-family: var(--font-mono); color: rgba(255,255,255,0.85); font-size: 0.7rem; letter-spacing: 0.12em; }
+.kiosk__camera{
+  position:absolute; top: 30px; right: 36px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #555, #050505 70%);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.4);
+}
+
+.kiosk__screen-frame{
+  background: var(--bezel);
+  border-radius: 16px;
+  padding: 14px;
+  position: relative;
+  box-shadow: inset 0 0 0 6px #050506, inset 0 0 30px rgba(0,0,0,0.6);
+}
+.kiosk__screen{
+  background: var(--screen-bg);
+  border-radius: 8px;
+  min-height: 360px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 24px rgba(124,19,34,0.08);
+}
+
+/* screen "CRT" vignette for realism */
+.kiosk__screen::after{
+  content:"";
+  position:absolute; inset:0; pointer-events:none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.5), transparent 60%);
+  opacity:0.4;
+}
+
+.scr{
+  display:none;
+  padding: 26px 22px;
+  min-height: 360px;
+  animation: scr-in 0.28s ease;
+}
+.scr.active{ display:block; }
+@keyframes scr-in{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform: translateY(0);} }
+
+.scr__center{ max-width: 360px; margin: 0 auto; text-align:center; display:flex; flex-direction:column; gap:10px; align-items:center; }
+.scr__center--wide{ max-width: 420px; }
+
+.scr__welcome{ font-family: var(--font-display); color: var(--bpi-maroon); font-size: 1.55rem; margin: 18px 0 0; }
+.scr__welcome-sub{ color: var(--ink-soft); margin:0 0 6px; font-size: 0.92rem; }
+.scr__clock{ font-family: var(--font-mono); color: var(--ink-soft); font-size: 0.8rem; margin-bottom: 14px; letter-spacing: 0.05em; }
+
+.scr__heading{ font-family: var(--font-display); font-size: 1.05rem; color: var(--bpi-maroon); margin: 4px 0; }
+.scr__msg{ font-family: var(--font-mono); font-size: 1rem; color: var(--ink); }
+.scr__msg-sub{ color: var(--ink-soft); font-size: 0.85rem; margin: 0; }
+.scr__cardname{ font-family: var(--font-mono); color: var(--ink-soft); font-size: 0.85rem; }
+.scr__error{ color: var(--bpi-red-bright); font-size: 0.8rem; min-height: 1.1em; font-weight: 600; }
+.scr__bigmoney{ font-family: var(--font-mono); font-size: 2.1rem; color: var(--bpi-maroon); font-weight: 700; margin: 6px 0; }
+.scr__row{ display:flex; gap:10px; flex-wrap: wrap; justify-content:center; }
+
+.dots span{ animation: blink 1.2s infinite; opacity:0; }
+.dots span:nth-child(2){ animation-delay: 0.2s; }
+.dots span:nth-child(3){ animation-delay: 0.4s; }
+@keyframes blink{ 0%,20%{opacity:0;} 50%{opacity:1;} 100%{opacity:0;} }
+
+/* buttons */
+.btn{
+  border: none; border-radius: 10px; padding: 12px 18px;
+  font-weight: 700; font-size: 0.88rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn:active{ transform: scale(0.97); }
+.btn--primary{ background: linear-gradient(135deg, var(--bpi-red), var(--bpi-red-bright)); color:#fff; box-shadow: 0 6px 14px rgba(166,25,46,0.35); }
+.btn--ghost{ background: transparent; color: var(--bpi-maroon); border: 1.5px solid var(--bpi-maroon); }
+.btn--eject{ background: var(--graphite); color: var(--bpi-gold-soft); width:100%; margin-top: 14px; border: 1px solid rgba(0,0,0,0.2); }
+
+/* menu screen */
+.scr__menu-head{ text-align:center; margin-bottom: 14px; }
+.scr__menu-greeting{ font-family: var(--font-display); color: var(--bpi-maroon); font-size: 1.1rem; margin:0; }
+.scr__menu-card{ font-family: var(--font-mono); color: var(--ink-soft); font-size: 0.78rem; margin: 2px 0 0; }
+.menu-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu-tile{
+  background: #fff; border: 1.5px solid rgba(124,19,34,0.15); border-radius: 12px;
+  padding: 14px 8px; display:flex; flex-direction:column; align-items:center; gap:6px;
+  font-weight:700; font-size: 0.78rem; color: var(--ink); transition: border-color 0.15s, transform 0.15s;
+}
+.menu-tile:hover{ border-color: var(--bpi-red-bright); transform: translateY(-2px); }
+.menu-tile__icon{ font-size: 1.3rem; color: var(--bpi-red); }
+
+/* quick amounts */
+.quick-amounts{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width:100%; }
+.qa{ background:#fff; border: 1.5px solid rgba(124,19,34,0.2); border-radius: 10px; padding: 12px 4px; font-weight:700; color: var(--bpi-maroon); }
+.qa:hover{ border-color: var(--bpi-red-bright); }
+.custom-amount{ display:flex; gap:8px; width:100%; margin-top:6px; }
+
+input[type="text"],input[type="number"],input[type="password"]{
+  width:100%; padding: 11px 12px; border-radius: 8px; border: 1.5px solid rgba(124,19,34,0.2);
+  font-size: 0.9rem; background:#fff; color: var(--ink);
+}
+input::placeholder{ color: #a39c8c; }
+
+.bill-counter{
+  font-family: var(--font-mono); font-size: 2.3rem; color: var(--bpi-maroon); font-weight:700;
+  margin: 18px 0; letter-spacing: 0.02em;
+}
+
+.statement-list{ width:100%; max-height: 230px; overflow-y:auto; text-align:left; font-family: var(--font-mono); font-size: 0.78rem; }
+.statement-row{ display:flex; justify-content:space-between; gap:8px; padding: 7px 4px; border-bottom: 1px dashed rgba(124,19,34,0.15); }
+.statement-row__amt--out{ color: var(--bpi-red-bright); }
+.statement-row__amt--in{ color: #2c5c39; }
+
+.scr__list{ display:flex; flex-direction:column; gap:8px; width:100%; }
+.choice-card-btn{
+  background:#fff; border: 1.5px solid rgba(124,19,34,0.2); border-radius: 10px; padding: 10px 14px;
+  display:flex; justify-content:space-between; font-family: var(--font-mono); font-size:0.82rem; color: var(--ink);
+}
+.choice-card-btn:hover{ border-color: var(--bpi-red-bright); }
+
+/* ===========================================================
+   PIN DOTS + PHYSICAL KEYPAD
+   =========================================================== */
+.pin-dots{ display:flex; gap: 14px; margin: 10px 0; }
+.pin-dots span{
+  width: 16px; height:16px; border-radius:50%; border: 2px solid var(--bpi-maroon); display:inline-block;
+  transition: background 0.15s;
+}
+.pin-dots span.filled{ background: var(--bpi-maroon); }
+
+.kiosk__keypad{
+  margin-top: 16px;
+  display:grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+  max-width: 260px; margin-inline: auto;
+}
+.key{
+  background: linear-gradient(165deg, #4a4a52, #2a2a30);
+  color: #f1efe8; border: 1px solid rgba(0,0,0,0.4); border-radius: 9px;
+  padding: 13px 0; font-family: var(--font-mono); font-weight:700; font-size:0.95rem;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.key:active{ transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.45); }
+.key--clear{ background: linear-gradient(165deg, #8a3030, #5c1d1d); }
+.key--enter{ background: linear-gradient(165deg, var(--bpi-red-bright), var(--bpi-maroon)); }
+
+/* ===========================================================
+   CARD SLOT
+   =========================================================== */
+.kiosk__cardslot{
+  position:absolute; top: -2px; right: 36px;
+  width: 110px; height: 18px;
+  display:flex; justify-content:center;
+}
+.kiosk__slot-mouth{
+  width:100%; height: 8px; background: #050506; border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.6), inset 0 1px 2px rgba(0,0,0,0.8);
+}
+.kiosk__card{
+  position:absolute; top: -6px; left: 50%; transform: translateX(-50%) translateY(0);
+  width: 78px; height: 48px; border-radius: 6px;
+  background: linear-gradient(135deg, var(--bpi-maroon), var(--bpi-red-bright));
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  opacity:0; pointer-events:none;
+}
+.kiosk__card.inserting{ opacity:1; animation: card-insert 1.1s ease forwards; }
+.kiosk__card.ejecting{ opacity:1; animation: card-eject 1.1s ease forwards; }
+@keyframes card-insert{
+  0%{ top:-6px; opacity:1; }
+  70%{ top: 6px; opacity:1; }
+  100%{ top: 10px; opacity:0; }
+}
+@keyframes card-eject{
+  0%{ top: 10px; opacity:0; }
+  30%{ top: 6px; opacity:1; }
+  100%{ top:-30px; opacity:1; }
+}
+
+/* ===========================================================
+   CASH TRAY
+   =========================================================== */
+.kiosk__tray{
+  margin-top: 18px;
+  background: var(--graphite-dark);
+  border-radius: 10px;
+  padding: 14px 16px;
+  position: relative;
+  min-height: 46px;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.5);
+}
+.kiosk__tray-mouth{
+  position:absolute; top:0; left: 16px; right:16px; height: 6px;
+  background: #050506; border-radius: 3px;
+}
+.kiosk__tray-label{ position:absolute; bottom:6px; right:14px; color: rgba(255,255,255,0.35); font-size: 0.62rem; letter-spacing: 0.08em; text-transform:uppercase; }
+.kiosk__tray-bills{ display:flex; gap:4px; min-height: 26px; align-items:flex-end; }
+.tray-bill{
+  width: 40px; height: 0px; border-radius: 3px 3px 0 0;
+  background: linear-gradient(135deg,#3f7a4d,#2c5c39);
+  border: 1px solid rgba(255,255,255,0.25);
+  animation: bill-pop 0.35s ease forwards;
+}
+@keyframes bill-pop{ from{ height:0; opacity:0; } to{ height: 24px; opacity:1; } }
+
+/* ===========================================================
+   RECEIPT
+   =========================================================== */
+.kiosk__receiptslot{
+  position:absolute; top: 60px; left: -1px;
+  width: 8px; height: 90px;
+  overflow: visible;
+}
+.kiosk__receiptslot::before{
+  content:""; position:absolute; left:-2px; top:0; width: 10px; height: 100%;
+  background: #050506; border-radius: 2px;
+}
+.receipt{
+  position:absolute; top: 0; left: -2px;
+  width: 150px;
+  background: var(--paper);
+  font-family: var(--font-mono); font-size: 0.62rem; line-height: 1.45;
+  color: var(--ink); padding: 10px 10px 16px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  clip-path: polygon(0 0,100% 0,100% 100%,92% 96%,84% 100%,76% 96%,68% 100%,60% 96%,52% 100%,44% 96%,36% 100%,28% 96%,20% 100%,12% 96%,4% 100%,0 96%);
+  transform: translateY(-100%) translateX(0);
+  opacity:0;
+  max-height: 0;
+  overflow: hidden;
+  transition: none;
+  z-index: 5;
+}
+.receipt.printing{
+  opacity:1;
+  animation: receipt-print 1.4s ease forwards;
+}
+@keyframes receipt-print{
+  from{ transform: translateY(-20px); max-height:0; }
+  to{ transform: translateY(40px); max-height: 480px; }
+}
+.receipt__line{ white-space: pre-wrap; }
+.receipt__rule{ border-top: 1px dashed var(--ink-soft); margin: 4px 0; }
+.receipt__brand{ font-family: var(--font-display); font-size: 0.78rem; color: var(--bpi-maroon); text-align:center; }
+
+/* ===========================================================
+   STATUS / LOG PANEL (RIGHT)
+   =========================================================== */
+.status-panel{
+  background: linear-gradient(165deg, #232327, #151517);
+  border-radius: 20px;
+  padding: 20px 18px;
+  color: #efeee8;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.05);
+  position: sticky;
+  top: 30px;
+  max-height: 80vh;
+  display:flex; flex-direction:column;
+}
+.status-panel__title{ display:block; font-family: var(--font-display); font-size: 0.95rem; color: var(--bpi-gold-soft); }
+.status-panel__sub{ display:block; font-size: 0.7rem; color: rgba(255,255,255,0.5); margin-top:2px; }
+.status-panel__sync{
+  margin: 14px 0; font-size: 0.74rem; display:flex; align-items:center; gap:8px;
+  background: rgba(0,0,0,0.25); border-radius: 8px; padding: 8px 10px;
+}
+.dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+.dot--off{ background: #8a3030; }
+.dot--on{ background: #3f9c54; box-shadow: 0 0 6px #3f9c54; }
+.status-panel__log{ overflow-y:auto; font-family: var(--font-mono); font-size: 0.72rem; flex:1; padding-right: 4px; }
+.log-empty{ color: rgba(255,255,255,0.4); }
+.log-entry{ border-bottom: 1px dashed rgba(255,255,255,0.1); padding: 8px 0; }
+.log-entry__time{ color: rgba(255,255,255,0.4); display:block; font-size: 0.65rem; }
+.log-entry__title{ font-weight:700; color: var(--bpi-gold-soft); }
+.log-entry__detail{ color: rgba(255,255,255,0.75); }
+
+/* ===========================================================
+   UI UPGRADE PASS — status LED, machine plate, screen sweep,
+   slot glow, embossed card details, textures, motion polish
+   =========================================================== */
+
+/* Machine ID plate under the brand lockup */
+.kiosk__machine-id{
+  display:block; width:100%; flex-basis: 100%; margin-top:2px;
+  font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.05em;
+  color: rgba(255,255,255,0.65);
+}
+
+/* Status LED next to the camera */
+.kiosk__led{
+  position:absolute; top: 31px; right: 64px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #d8a544; box-shadow: 0 0 6px #d8a544;
+}
+.kiosk__led--idle{ background:#d8a544; box-shadow:0 0 6px #d8a544; animation: led-breathe 2.4s ease-in-out infinite; }
+.kiosk__led--active{ background:#3f9c54; box-shadow:0 0 8px #3f9c54; animation: led-breathe 1.1s ease-in-out infinite; }
+.kiosk__led--error{ background:#d8334a; box-shadow:0 0 8px #d8334a; animation: led-blink 0.4s steps(1) infinite; }
+@keyframes led-breathe{ 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
+@keyframes led-blink{ 0%,49%{ opacity:1; } 50%,100%{ opacity:0.15; } }
+
+/* Ambient light sweep across the glass — subtle, slow, never distracting */
+.kiosk__screen-frame::before{
+  content:"";
+  position:absolute; inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.05) 55%, transparent 70%);
+  background-size: 250% 250%;
+  background-position: 0% 0%;
+  animation: screen-sweep 9s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+@keyframes screen-sweep{
+  0%{ background-position: 120% 0%; }
+  50%{ background-position: -20% 100%; }
+  100%{ background-position: 120% 0%; }
+}
+
+/* Pulsing "insert here" ring around the card slot, idle only */
+.kiosk__slot-glow{
+  position:absolute; top: -6px; left: 50%; transform: translateX(-50%);
+  width: 92px; height: 16px; border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(216,30,44,0.5);
+  animation: slot-pulse 2.2s ease-out infinite;
+  pointer-events:none;
+}
+@keyframes slot-pulse{
+  0%{ box-shadow: 0 0 0 0 rgba(216,30,44,0.45); }
+  70%{ box-shadow: 0 0 0 10px rgba(216,30,44,0); }
+  100%{ box-shadow: 0 0 0 0 rgba(216,30,44,0); }
+}
+
+/* Pulsing primary CTA on the idle screen, to mimic a real ATM's
+   illuminated "insert card" invitation */
+[data-screen="idle"] #btnInsertCard{ animation: cta-pulse 2.6s ease-in-out infinite; }
+@keyframes cta-pulse{
+  0%,100%{ box-shadow: 0 6px 14px rgba(166,25,46,0.35); }
+  50%{ box-shadow: 0 6px 22px rgba(216,30,44,0.6); }
+}
+
+/* Embossed chip detail lines */
+.atm-card__chip{ position: relative; overflow:hidden; }
+.atm-card__chip::before{
+  content:""; position:absolute; inset: 3px 0 3px 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 5px);
+}
+
+/* Hologram + contactless wave on the card (front-of-card features) */
+.atm-card{ overflow:hidden; }
+.atm-card__hologram{
+  position:absolute; top: 10px; right: 12px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #cfd8e8 40%, #8c95ad 75%, #555c70);
+  box-shadow: 0 0 4px rgba(255,255,255,0.6);
+  opacity: 0.85;
+}
+.atm-card__wave{
+  position:absolute; bottom: 10px; right: 12px;
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.75);
+  border-left-color: transparent; border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(45deg);
+}
+.atm-card__wave::before{
+  content:""; position:absolute; inset: 3px;
+  border: 2px solid rgba(255,255,255,0.55);
+  border-left-color: transparent; border-bottom-color: transparent;
+  border-radius: 50%;
+}
+
+/* Decorative chip + stripe glints on the bare sliding card (no content) */
+.kiosk__card::before{
+  content:""; position:absolute; top: 8px; left: 8px;
+  width: 14px; height: 11px; border-radius: 3px;
+  background: linear-gradient(135deg, var(--bpi-gold-soft), var(--bpi-gold));
+}
+.kiosk__card::after{
+  content:""; position:absolute; top: 0; left:0; right:0; height: 6px;
+  background: rgba(0,0,0,0.3);
+}
+
+/* Leather grain texture on the wallet */
+.wallet{
+  background:
+    radial-gradient(circle at 20% 15%, rgba(0,0,0,0.18) 0, transparent 3px) ,
+    radial-gradient(circle at 60% 45%, rgba(0,0,0,0.14) 0, transparent 2.4px),
+    radial-gradient(circle at 35% 75%, rgba(0,0,0,0.16) 0, transparent 2.8px),
+    radial-gradient(circle at 85% 30%, rgba(0,0,0,0.12) 0, transparent 2.2px),
+    radial-gradient(circle at 75% 80%, rgba(0,0,0,0.14) 0, transparent 2.6px),
+    linear-gradient(165deg, var(--leather-light), var(--leather));
+  background-size: 140px 140px, 110px 110px, 130px 130px, 100px 100px, 120px 120px, 100% 100%;
+}
+
+/* Faint paper grain on the printed receipt, for a less "flat" look */
+.receipt{
+  background-image:
+    radial-gradient(rgba(0,0,0,0.035) 1px, transparent 1px),
+    linear-gradient(var(--paper), var(--paper));
+  background-size: 5px 5px, 100% 100%;
+}
+.receipt__brand{ margin-bottom: 4px; }
+
+/* Tactile 3D press feel on every button — deeper resting shadow,
+   compresses convincingly on click */
+.btn, .menu-tile, .qa, .key, .wallet__newcard-btn, .choice-card-btn{
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s, background 0.2s;
+}
+.btn:active, .menu-tile:active, .qa:active, .choice-card-btn:active{
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Subtle card "settle" wobble once it lands in the wallet pocket */
+.wallet__pocket .atm-card{ animation: card-settle 0.4s ease; }
+@keyframes card-settle{
+  0%{ transform: translateY(-8px) rotate(-2deg); opacity:0; }
+  100%{ transform: translateY(0) rotate(0); opacity:1; }
+}
